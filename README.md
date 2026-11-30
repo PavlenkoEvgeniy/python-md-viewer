@@ -15,14 +15,6 @@ accidentally changing the source.
   <img src="assets/screenshot-light.png" alt="Markdown Viewer with a file tree, outline tab and rendered Markdown" width="1000">
 </p>
 
-| Dark theme | Russian interface |
-|---|---|
-| <img src="assets/screenshot-dark.png" alt="Markdown Viewer in dark theme"> | <img src="assets/screenshot-ru.png" alt="Markdown Viewer with Russian interface"> |
-
-<p align="center">
-  <img src="assets/screenshot-welcome.png" alt="Welcome screen with recent documents" width="1000">
-</p>
-
 ## ✨ Features
 
 - 🔒 **Read-only by design** — no editing, saving, or writing to source files; text can still be
@@ -184,7 +176,7 @@ Installers are built by CI (`.github/workflows/build.yml`) on every `v*` tag:
 The release job attaches all four installers to the GitHub release. A tag `v0.1.0` releases
 version `0.1.0`; the version comes from `md_viewer.__version__`.
 
-Screenshots in this README can be regenerated on Linux/X11 with:
+The screenshot in this README can be regenerated on Linux/X11 with:
 
 ```bash
 python tools/screenshot.py
