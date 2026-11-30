@@ -10,6 +10,7 @@ def test_defaults() -> None:
     assert settings.theme == "system"
     assert settings.zoom == 100
     assert settings.language is None
+    assert settings.check_updates is True
     assert settings.sidebar_width == 330
     assert settings.sidebar_tab == "files"
     assert settings.recent_documents == []
@@ -90,6 +91,12 @@ def test_window_maximized_must_be_a_boolean() -> None:
     assert Settings.from_mapping({"window_maximized": True}).window_maximized is True
 
 
+def test_check_updates_is_a_boolean_setting() -> None:
+    assert Settings.from_mapping({}).check_updates is True
+    assert Settings.from_mapping({"check_updates": False}).check_updates is False
+    assert Settings.from_mapping({"check_updates": "no"}).check_updates is True
+
+
 def test_zero_and_max_zoom_are_valid() -> None:
     assert Settings.from_mapping({"zoom": 50}).zoom == 50
     assert Settings.from_mapping({"zoom": 300}).zoom == 300
@@ -113,6 +120,7 @@ def test_to_mapping_roundtrip() -> None:
         theme="light",
         zoom=125,
         language="en",
+        check_updates=False,
         window_geometry="800x600",
         window_maximized=True,
         sidebar_width=280,

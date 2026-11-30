@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import html
+import logging
 import queue
 import re
 import threading
@@ -40,6 +41,7 @@ from md_viewer.domain.render import MarkdownRenderer, RenderedDocument, html_pag
 from md_viewer.domain.search import next_index
 from md_viewer.domain.settings import MAX_ZOOM, MIN_ZOOM, Settings
 from md_viewer.domain.theme import document_css, palette_for, resolve_theme
+from md_viewer.domain.update_checker import UpdateInfo, check_for_update
 from md_viewer.domain.workspace import Workspace
 from md_viewer.infrastructure.image_loader import RemoteImageError, RemoteImageLoader
 from md_viewer.infrastructure.settings_store import SettingsError, SettingsStore
@@ -48,6 +50,9 @@ _IMAGE_SCHEME = "mdv-image:"
 _OPEN_SCHEME = "mdv-open:"
 _ACTION_SCHEME = "mdv-action:"
 _FOCUS_REFRESH_SECONDS = 2.0
+_UPDATE_CHECK_DELAY_MS = 1500
+
+logger = logging.getLogger(__name__)
 
 
 class MainWindow(_BASE_TK):
@@ -58,6 +63,7 @@ class MainWindow(_BASE_TK):
         translator: Translator | None = None,
         image_loader: RemoteImageLoader | None = None,
         renderer: MarkdownRenderer | None = None,
+        update_checker=None,
     ):
         super().__init__()
         self.withdraw()
@@ -67,6 +73,10 @@ class MainWindow(_BASE_TK):
         self.translator = translator or Translator(self.settings.language)
         self.image_loader = image_loader or RemoteImageLoader()
         self.renderer = renderer or MarkdownRenderer()
+        self._update_checker = update_checker or check_for_update
+        self._update_check_running = False
+        self._update_dialog: tk.Toplevel | None = None
+        self._update_download_button: ttk.Button | None = None
 
         self.recents = RecentDocuments(self.settings.recent_documents)
         self.workspace: Workspace | None = None
@@ -101,6 +111,7 @@ class MainWindow(_BASE_TK):
         self.deiconify()
         self._startup(initial_path)
         self.after(50, self._drain_events)
+        self.after(_UPDATE_CHECK_DELAY_MS, self._maybe_check_updates)
 
     # --- construction -----------------------------------------------------
 
@@ -118,29 +129,38 @@ class MainWindow(_BASE_TK):
             self._icon = None
 
     def _build_menu(self) -> None:
-        menubar = tk.Menu(self)
+        self._menu_entries: list[tuple[tk.Menu, int, str]] = []
+        menubar = tk.Menu(self, tearoff=False)
         self.menubar = menubar
 
         file_menu = tk.Menu(menubar, tearoff=False)
         self.file_menu = file_menu
-        file_menu.add_command(
-            label=self.t("menu.open_file"),
+        self._menu_add(
+            file_menu,
+            "add_command",
+            "menu.open_file",
             accelerator="Ctrl+O",
             command=self._choose_file,
         )
-        file_menu.add_command(
-            label=self.t("menu.open_folder"),
+        self._menu_add(
+            file_menu,
+            "add_command",
+            "menu.open_folder",
             accelerator="Ctrl+Shift+O",
             command=self._choose_folder,
         )
         self.recent_menu = tk.Menu(file_menu, tearoff=False)
         self._fill_recent_menu()
-        file_menu.add_cascade(label=self.t("menu.recent"), menu=self.recent_menu)
+        self._menu_add(file_menu, "add_cascade", "menu.recent", menu=self.recent_menu)
         file_menu.add_separator()
-        file_menu.add_command(
-            label=self.t("menu.quit"), accelerator="Ctrl+Q", command=self._on_close
+        self._menu_add(
+            file_menu,
+            "add_command",
+            "menu.quit",
+            accelerator="Ctrl+Q",
+            command=self._on_close,
         )
-        menubar.add_cascade(label=self.t("menu.file"), menu=file_menu)
+        self._menu_add(menubar, "add_cascade", "menu.file", menu=file_menu)
 
         view_menu = tk.Menu(menubar, tearoff=False)
         self.view_menu = view_menu
@@ -152,53 +172,100 @@ class MainWindow(_BASE_TK):
             ("light", "menu.theme_light"),
             ("dark", "menu.theme_dark"),
         ):
-            theme_menu.add_radiobutton(
-                label=self.t(key),
+            self._menu_add(
+                theme_menu,
+                "add_radiobutton",
+                key,
                 value=value,
                 variable=self._theme_var,
                 command=lambda value=value: self._set_theme(value),
             )
-        view_menu.add_cascade(label=self.t("menu.theme"), menu=theme_menu)
+        self._menu_add(view_menu, "add_cascade", "menu.theme", menu=theme_menu)
         view_menu.add_separator()
-        view_menu.add_command(
-            label=self.t("menu.zoom_in"), accelerator="Ctrl++", command=lambda: self._zoom(10)
+        self._menu_add(
+            view_menu,
+            "add_command",
+            "menu.zoom_in",
+            accelerator="Ctrl++",
+            command=lambda: self._zoom(10),
         )
-        view_menu.add_command(
-            label=self.t("menu.zoom_out"), accelerator="Ctrl+-", command=lambda: self._zoom(-10)
+        self._menu_add(
+            view_menu,
+            "add_command",
+            "menu.zoom_out",
+            accelerator="Ctrl+-",
+            command=lambda: self._zoom(-10),
         )
-        view_menu.add_command(
-            label=self.t("menu.zoom_reset"), accelerator="Ctrl+0", command=self._zoom_reset
+        self._menu_add(
+            view_menu,
+            "add_command",
+            "menu.zoom_reset",
+            accelerator="Ctrl+0",
+            command=self._zoom_reset,
         )
         view_menu.add_separator()
         language_menu = tk.Menu(view_menu, tearoff=False)
         self.language_menu = language_menu
         self._language_var = tk.StringVar(value=self.translator.language)
         for value, key in (("en", "language.en"), ("ru", "language.ru")):
-            language_menu.add_radiobutton(
-                label=self.t(key),
+            self._menu_add(
+                language_menu,
+                "add_radiobutton",
+                key,
                 value=value,
                 variable=self._language_var,
                 command=lambda value=value: self._set_language(value),
             )
-        view_menu.add_cascade(label=self.t("menu.language"), menu=language_menu)
+        self._menu_add(view_menu, "add_cascade", "menu.language", menu=language_menu)
         view_menu.add_separator()
         self._sidebar_var = tk.BooleanVar(value=self._sidebar_visible)
-        view_menu.add_checkbutton(
-            label=self.t("menu.sidebar"),
+        self._menu_add(
+            view_menu,
+            "add_checkbutton",
+            "menu.sidebar",
             variable=self._sidebar_var,
             command=self._toggle_sidebar,
         )
-        view_menu.add_command(
-            label=self.t("menu.refresh"), accelerator="F5", command=self._refresh_tree
+        self._menu_add(
+            view_menu,
+            "add_command",
+            "menu.refresh",
+            accelerator="F5",
+            command=self._refresh_tree,
         )
-        menubar.add_cascade(label=self.t("menu.view"), menu=view_menu)
+        self._menu_add(menubar, "add_cascade", "menu.view", menu=view_menu)
 
         help_menu = tk.Menu(menubar, tearoff=False)
         self.help_menu = help_menu
-        help_menu.add_command(label=self.t("menu.about"), command=self._show_about)
-        menubar.add_cascade(label=self.t("menu.help"), menu=help_menu)
+        self._menu_add(
+            help_menu,
+            "add_command",
+            "menu.help.check_updates",
+            command=self.check_updates_now,
+        )
+        self.check_updates_var = tk.BooleanVar(value=self.settings.check_updates)
+        self._menu_add(
+            help_menu,
+            "add_checkbutton",
+            "menu.help.check_updates_auto",
+            variable=self.check_updates_var,
+            command=self._toggle_auto_update_check,
+        )
+        help_menu.add_separator()
+        self._menu_add(help_menu, "add_command", "menu.about", command=self._show_about)
+        self._menu_add(menubar, "add_cascade", "menu.help", menu=help_menu)
 
         self.config(menu=self.menubar)
+
+    def _menu_add(self, target: tk.Menu, kind: str, key: str, **kwargs) -> None:
+        getattr(target, kind)(label=self.t(key), **kwargs)
+        self._menu_entries.append((target, target.index("end"), key))
+
+    def _retranslate_menu(self) -> None:
+        for menu, index, key in self._menu_entries:
+            with contextlib.suppress(tk.TclError):
+                menu.entryconfigure(index, label=self.t(key))
+        self._fill_recent_menu()
 
     def _build_layout(self) -> None:
         self.paned = ttk.PanedWindow(self, orient=tk.HORIZONTAL)
@@ -879,12 +946,12 @@ class MainWindow(_BASE_TK):
     def _set_language(self, language: str) -> None:
         self.translator.set_language(language)
         self.settings.language = language
-        self._build_menu()
         self._retranslate()
         self._render_or_welcome()
         self._save_settings()
 
     def _retranslate(self) -> None:
+        self._retranslate_menu()
         self.notebook.tab(0, text=self.t("tab.files"))
         self.notebook.tab(1, text=self.t("tab.outline"))
         self.refresh_button.configure(text=self.t("button.refresh"))
@@ -921,12 +988,116 @@ class MainWindow(_BASE_TK):
             ),
         )
 
+    # --- update check -----------------------------------------------------
+
+    def _toggle_auto_update_check(self) -> None:
+        self.settings.check_updates = bool(self.check_updates_var.get())
+        self._save_settings()
+
+    def check_updates_now(self) -> None:
+        self._start_update_check(manual=True)
+
+    def _maybe_check_updates(self) -> None:
+        if not self.settings.check_updates:
+            return
+        self._start_update_check(manual=False)
+
+    def _start_update_check(self, manual: bool) -> None:
+        if self._update_check_running:
+            return
+        if not manual and not self.settings.check_updates:
+            return
+        self._update_check_running = True
+        self._set_status("status.checking_updates")
+
+        def worker() -> None:
+            try:
+                info = self._update_checker()
+            except Exception as exc:
+                error = str(exc)
+                self._post(lambda: self._on_update_result(manual, None, error))
+            else:
+                self._post(lambda: self._on_update_result(manual, info, None))
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _on_update_result(self, manual: bool, info: UpdateInfo | None, error: str | None) -> None:
+        self._update_check_running = False
+        if error is not None:
+            logger.info("Update check failed: %s", error)
+            if manual:
+                messagebox.showerror(
+                    self.t("dialog.update_failed.title"),
+                    self.t("dialog.update_failed.message", error=error),
+                )
+            self._set_status("status.ready")
+            return
+        if info is None:
+            if manual:
+                messagebox.showinfo(
+                    self.t("dialog.update_latest.title"),
+                    self.t("dialog.update_latest.message", version=__version__),
+                )
+            self._set_status("status.ready")
+            return
+        self._set_status("status.ready")
+        self._show_update_dialog(info)
+
+    def _show_update_dialog(self, info: UpdateInfo) -> None:
+        window = tk.Toplevel(self)
+        self._update_dialog = window
+        window.title(self.t("dialog.update.title"))
+        window.transient(self)
+        window.resizable(False, False)
+        frame = ttk.Frame(window, padding=20)
+        frame.pack(fill="both", expand=True)
+        ttk.Label(
+            frame,
+            text=self.t(
+                "dialog.update.message",
+                version=info.version,
+                current=__version__,
+            ),
+            wraplength=460,
+            justify=tk.LEFT,
+        ).pack(anchor=tk.W)
+        ttk.Label(
+            frame,
+            text=info.download_url,
+            foreground="#1b6ec2",
+            wraplength=460,
+            justify=tk.LEFT,
+        ).pack(anchor=tk.W, pady=(10, 16))
+        buttons = ttk.Frame(frame)
+        buttons.pack(fill=tk.X)
+
+        def download() -> None:
+            url = (
+                info.download_url if info.download_url.startswith("https://") else info.release_url
+            )
+            if not webbrowser.open(url):
+                logger.warning("Could not open the download page: %s", url)
+            window.destroy()
+
+        self._update_download_button = ttk.Button(
+            buttons, text=self.t("dialog.update.download"), command=download
+        )
+        self._update_download_button.pack(side=tk.LEFT)
+        ttk.Button(buttons, text=self.t("dialog.update.later"), command=window.destroy).pack(
+            side=tk.RIGHT
+        )
+        window.bind("<Escape>", lambda event: window.destroy())
+        window.grab_set()
+        self._update_download_button.focus_set()
+
     # --- settings ---------------------------------------------------------
 
     def _save_settings(self, include_geometry: bool = False) -> None:
         if not self._widgets_ready:
             return
         self.settings.recent_documents = self.recents.as_strings()
+        if hasattr(self, "check_updates_var"):
+            self.settings.check_updates = bool(self.check_updates_var.get())
         self.settings.sidebar_tab = (
             "outline" if self.notebook.index(self.notebook.select()) == 1 else "files"
         )
