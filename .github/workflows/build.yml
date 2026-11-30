@@ -95,6 +95,8 @@ jobs:
             "${{ steps.version.outputs.value }}" \
             "dist/MarkdownViewer" \
             "dist/installers"
+          sudo dpkg -i dist/installers/*.deb
+          markdown-viewer --version
 
       - name: Install Inno Setup
         if: runner.os == 'Windows'
@@ -113,6 +115,8 @@ jobs:
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) { $iscc = "$env:ProgramFiles\Inno Setup 6\ISCC.exe" }
           & $iscc "/DMyAppVersion=${{ steps.version.outputs.value }}" "/DRepoRoot=$env:GITHUB_WORKSPACE" "/DSourceExe=$env:GITHUB_WORKSPACE\dist\MarkdownViewer-windows.exe" "/DOutputDir=$env:GITHUB_WORKSPACE\dist\installers" "packaging\windows\markdown-viewer.iss"
+          & "dist\MarkdownViewer-windows.exe" --version
+          if ($LASTEXITCODE -ne 0) { throw "Windows binary smoke failed" }
 
       - name: Build macOS disk image
         if: runner.os == 'macOS'
@@ -128,6 +132,7 @@ jobs:
             "${{ steps.version.outputs.value }}" \
             "dist/Markdown Viewer.app" \
             "dist/installers"
+          "dist/Markdown Viewer.app/Contents/MacOS/Markdown Viewer" --version
 
       - name: Upload installers
         uses: actions/upload-artifact@v4
