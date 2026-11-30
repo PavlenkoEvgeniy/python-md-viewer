@@ -4,7 +4,7 @@ import runpy
 
 import pytest
 
-from md_viewer import app
+from md_viewer import __version__, app
 
 
 def test_version_option(capsys: pytest.CaptureFixture[str]) -> None:
@@ -14,7 +14,7 @@ def test_version_option(capsys: pytest.CaptureFixture[str]) -> None:
     assert exc_info.value.code == 0
     output = capsys.readouterr().out
     assert "markdown-viewer" in output
-    assert "0.1.0" in output
+    assert __version__ in output
 
 
 def test_main_creates_and_runs_window(monkeypatch: pytest.MonkeyPatch) -> None:

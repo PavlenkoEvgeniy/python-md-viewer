@@ -34,6 +34,7 @@ accidentally changing the source.
 - 🌍 **Russian and English UI** — detected from the OS locale, switchable in the View menu.
 - 💾 **Session restore** — the last document, folder, expanded tree nodes, scroll position, window
   size and panel layout come back on the next launch.
+- 🔄 **Update check** — manual from Help and automatic at startup; can be disabled.
 - 📦 **Installers** — `.deb` and `.rpm` for Linux, `setup.exe` for Windows, `.dmg` for macOS.
 
 ## 🔒 Read-only guarantees
@@ -44,8 +45,8 @@ accidentally changing the source.
 - Raw HTML from Markdown is shown as text, not executed as markup.
 - Only `http`, `https`, `mailto`, local files, and `#anchors` are treated as links; dangerous
   schemes are blocked.
-- The only network requests are the ones you trigger by clicking an external link or a remote
-  image. There is no telemetry and no update check.
+- There is no telemetry. Network requests happen only when you click an external link, request a
+  remote image, or allow the optional update check (enabled by default, can be disabled in Help).
 
 ## 📥 Install
 
@@ -56,10 +57,10 @@ Download the latest installer from the
 
 ```bash
 # Debian / Ubuntu
-sudo apt install ./MarkdownViewer-0.1.0-linux-amd64.deb
+sudo apt install ./MarkdownViewer-0.1.1-linux-amd64.deb
 
 # Fedora / RHEL
-sudo rpm -i MarkdownViewer-0.1.0-linux-x86_64.rpm
+sudo rpm -i MarkdownViewer-0.1.1-linux-x86_64.rpm
 ```
 
 The package installs `markdown-viewer`, a desktop entry and an icon. Markdown files are listed in
@@ -67,13 +68,13 @@ the “Open With” menu; the package does **not** take over the default `.md` h
 
 ### Windows
 
-Run `MarkdownViewer-0.1.0-windows-setup.exe`. The installer creates Start menu entries, an
+Run `MarkdownViewer-0.1.1-windows-setup.exe`. The installer creates Start menu entries, an
 optional desktop shortcut, an uninstaller, and an “Open with” registration. It installs per user
 and does not require administrator rights.
 
 ### macOS
 
-Open `MarkdownViewer-0.1.0-macos.dmg`, drag **Markdown Viewer** to **Applications**, and launch it.
+Open `MarkdownViewer-0.1.1-macos.dmg`, drag **Markdown Viewer** to **Applications**, and launch it.
 The disk image is built for Apple Silicon (arm64). The build is not signed; macOS may ask you to
 right-click → **Open** the first time.
 
@@ -173,8 +174,8 @@ Installers are built by CI (`.github/workflows/build.yml`) on every `v*` tag:
 | Windows | `packaging/windows/markdown-viewer.iss` (Inno Setup) builds `setup.exe` |
 | macOS | `packaging/macos/build_dmg.sh` builds `.dmg` and declares document types |
 
-The release job attaches all four installers to the GitHub release. A tag `v0.1.0` releases
-version `0.1.0`; the version comes from `md_viewer.__version__`.
+The release job attaches all four installers to the GitHub release. A tag `v0.1.1` releases
+version `0.1.1`; the version comes from `md_viewer.__version__`.
 
 The screenshot in this README can be regenerated on Linux/X11 with:
 
@@ -212,7 +213,7 @@ npx -y @fission-ai/openspec validate --specs --strict
 
 ## ℹ️ About
 
-- **Version:** 0.1.0
+- **Version:** 0.1.1
 - **License:** MIT
 - **Author:** Pavlenko Evgeniy
 - **Email:** [pavlenkoevgeniy85@gmail.com](mailto:pavlenkoevgeniy85@gmail.com)

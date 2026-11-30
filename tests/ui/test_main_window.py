@@ -10,6 +10,8 @@ from urllib.parse import quote
 
 import pytest
 
+from md_viewer.domain.settings import Settings
+from md_viewer.domain.update_checker import UpdateInfo
 from md_viewer.infrastructure.image_loader import RemoteImageLoader
 
 pytestmark = pytest.mark.skipif(
@@ -47,6 +49,7 @@ def window(tmp_path: Path):
     from md_viewer.ui.main_window import MainWindow
 
     store = SettingsStore(tmp_path / "settings.json")
+    store.save(Settings(check_updates=False))
     try:
         win = MainWindow(settings_store=store)
     except Exception as exc:  # pragma: no cover - display-specific
@@ -115,6 +118,113 @@ def test_search_reports_matches(window, docs: Path) -> None:
 
     assert win.search_count.cget("text") == win.t("search.no_matches")
     win._close_search()
+
+
+def test_language_switch_keeps_menubar(window, docs: Path) -> None:
+    win, _ = window
+    menubar = win.menubar
+
+    win._set_language("ru")
+    win.update()
+
+    assert win.menubar is menubar
+    assert win.menubar.entrycget(0, "label") == "Файл"
+    assert win.file_menu.entrycget(0, "label") == "Открыть файл…"
+    assert win.help_menu.entrycget(0, "label") == "Проверить обновления…"
+
+    win._set_language("en")
+    win.update()
+    assert win.menubar is menubar
+    assert win.menubar.entrycget(0, "label") == "File"
+
+
+def _wait_for_update_check(win, timeout: float = 2.0) -> None:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline and win._update_check_running:
+        win.update()
+        time.sleep(0.02)
+    win.update()
+
+
+def test_manual_update_check_reports_latest_version(window, docs: Path, monkeypatch) -> None:
+    win, _ = window
+    calls: list[tuple] = []
+    monkeypatch.setattr(
+        "md_viewer.ui.main_window.messagebox.showinfo",
+        lambda *args, **kwargs: calls.append(args),
+    )
+    win._update_checker = lambda: None
+
+    win.check_updates_now()
+    _wait_for_update_check(win)
+
+    assert calls
+
+
+def test_manual_update_check_shows_dialog(window, docs: Path, monkeypatch) -> None:
+    win, _ = window
+    info = UpdateInfo("9.0.0", "https://example.com/app.deb", "https://example.com/release")
+    shown: list[UpdateInfo] = []
+    monkeypatch.setattr(win, "_show_update_dialog", shown.append)
+    win._update_checker = lambda: info
+
+    win.check_updates_now()
+    _wait_for_update_check(win)
+
+    assert shown == [info]
+
+
+def test_manual_update_check_reports_error(window, docs: Path, monkeypatch) -> None:
+    win, _ = window
+    errors: list[tuple] = []
+    monkeypatch.setattr(
+        "md_viewer.ui.main_window.messagebox.showerror",
+        lambda *args, **kwargs: errors.append(args),
+    )
+
+    def fail():
+        raise OSError("offline")
+
+    win._update_checker = fail
+    win.check_updates_now()
+    _wait_for_update_check(win)
+
+    assert errors
+    assert win._update_check_running is False
+
+
+def test_automatic_update_check_respects_setting(window, docs: Path) -> None:
+    win, _ = window
+    called: list[bool] = []
+    win._update_checker = lambda: called.append(True) or None
+
+    win.settings.check_updates = False
+    win._maybe_check_updates()
+    assert called == []
+
+    win.settings.check_updates = True
+    win._maybe_check_updates()
+    _wait_for_update_check(win)
+    assert called
+
+
+def test_update_dialog_download_opens_browser(window, docs: Path, monkeypatch) -> None:
+    win, _ = window
+    info = UpdateInfo("9.0.0", "https://example.com/app.deb", "https://example.com/release")
+    opened: list[str] = []
+    monkeypatch.setattr(
+        "md_viewer.ui.main_window.webbrowser.open",
+        lambda url: opened.append(url) or True,
+    )
+
+    win._show_update_dialog(info)
+    win.update()
+    assert win._update_download_button is not None
+
+    win._update_download_button.invoke()
+    win.update()
+
+    assert opened == ["https://example.com/app.deb"]
 
 
 def test_theme_zoom_and_language(window, docs: Path) -> None:
@@ -242,6 +352,7 @@ def test_close_saves_settings(tmp_path: Path, docs: Path) -> None:
     from md_viewer.ui.main_window import MainWindow
 
     store = SettingsStore(tmp_path / "settings.json")
+    store.save(Settings(check_updates=False))
     win = MainWindow(initial_path=str(docs / "index.md"), settings_store=store)
     win.withdraw()
     win.update()

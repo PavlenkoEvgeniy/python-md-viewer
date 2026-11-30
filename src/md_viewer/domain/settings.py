@@ -57,6 +57,7 @@ class Settings:
     theme: str = "system"
     zoom: int = DEFAULT_ZOOM
     language: str | None = None
+    check_updates: bool = True
     window_geometry: str | None = None
     window_maximized: bool = False
     sidebar_width: int = DEFAULT_SIDEBAR_WIDTH
@@ -93,6 +94,9 @@ class Settings:
             theme=theme,
             zoom=_as_int(data.get("zoom"), DEFAULT_ZOOM, MIN_ZOOM, MAX_ZOOM),
             language=language,
+            check_updates=(
+                data.get("check_updates") if isinstance(data.get("check_updates"), bool) else True
+            ),
             window_geometry=geometry,
             window_maximized=(
                 data.get("window_maximized")
@@ -114,6 +118,7 @@ class Settings:
             "theme": self.theme,
             "zoom": self.zoom,
             "language": self.language,
+            "check_updates": self.check_updates,
             "window_geometry": self.window_geometry,
             "window_maximized": self.window_maximized,
             "sidebar_width": self.sidebar_width,
