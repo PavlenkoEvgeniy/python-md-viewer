@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Markdown Viewer
+GenericName=Markdown Reader
+Comment=Read-only Markdown viewer with a file tree and outline
+Exec=markdown-viewer %f
+Icon=markdown-viewer
+Terminal=false
+Categories=Utility;Viewer;
+MimeType=text/markdown;text/x-markdown;
+Keywords=markdown;reader;viewer;documentation;
+StartupNotify=true
