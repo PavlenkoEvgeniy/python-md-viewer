@@ -82,7 +82,8 @@ and does not require administrator rights.
 ### macOS
 
 Open `MarkdownViewer-0.1.0-macos.dmg`, drag **Markdown Viewer** to **Applications**, and launch it.
-The build is not signed; macOS may ask you to right-click → **Open** the first time.
+The disk image is built on macOS 14 for Apple Silicon (arm64). The build is not signed; macOS may
+ask you to right-click → **Open** the first time.
 
 ### Open With, not “always open”
 
