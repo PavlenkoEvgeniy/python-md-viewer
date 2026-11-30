@@ -39,6 +39,7 @@ pyinstaller:
 	PYTHONPATH=src pyinstaller --onefile --windowed \
 		--icon=$$icon \
 		--collect-all=tkinterweb \
+		--collect-all=tkinterdnd2 \
 		--collect-data=md_viewer \
 		--name=MarkdownViewer main.py
 
