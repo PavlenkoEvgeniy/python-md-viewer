@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 from urllib.parse import unquote, urlparse
+from urllib.request import url2pathname
 
 _WINDOWS_DRIVE = re.compile(r"^[A-Za-z]:[\\/]")
 
@@ -53,7 +54,7 @@ def classify_image(src: str, document_path: Path) -> ImageTarget:
         return ImageTarget(src, ImageKind.REMOTE, url=f"https:{raw}")
 
     if scheme == "file":
-        local = Path(unquote(parsed.path))
+        local = Path(url2pathname(parsed.path))
     else:
         local = _local_path(unquote(raw), document_path)
 

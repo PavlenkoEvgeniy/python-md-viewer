@@ -649,7 +649,7 @@ class MainWindow(_BASE_TK):
             "remote_load": self.t("remote_image.button"),
         }
         theme = resolve_theme(self.settings.theme)
-        self._base_url = self.document.path.parent.as_uri() + "/"
+        self._base_url = self.document.path.as_uri()
         self.rendered = self.renderer.render(
             self.document,
             self.workspace.root,

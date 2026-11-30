@@ -85,6 +85,11 @@ def test_bool_is_not_a_valid_integer() -> None:
     assert settings.sidebar_width == 330
 
 
+def test_window_maximized_must_be_a_boolean() -> None:
+    assert Settings.from_mapping({"window_maximized": "false"}).window_maximized is False
+    assert Settings.from_mapping({"window_maximized": True}).window_maximized is True
+
+
 def test_zero_and_max_zoom_are_valid() -> None:
     assert Settings.from_mapping({"zoom": 50}).zoom == 50
     assert Settings.from_mapping({"zoom": 300}).zoom == 300

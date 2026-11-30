@@ -156,6 +156,18 @@ def test_external_and_internal_links(window, docs: Path, monkeypatch) -> None:
     assert win.status.get() == win.t("status.link_blocked")
 
 
+def test_same_document_anchor_does_not_reopen(window, docs: Path) -> None:
+    win, _ = window
+    win.open_document(docs / "index.md")
+    win.update()
+    document = win.document
+
+    win._on_link_click((docs / "index.md").resolve().as_uri() + "#features")
+    win.update()
+
+    assert win.document is document
+
+
 def test_welcome_actions_and_recent_links(window, docs: Path, monkeypatch) -> None:
     win, _ = window
     win.open_document(docs / "index.md")

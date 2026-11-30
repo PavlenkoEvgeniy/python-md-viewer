@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 from urllib.parse import unquote, urlparse
+from urllib.request import url2pathname
 
 MARKDOWN_EXTENSIONS = frozenset({".md", ".markdown", ".mdown"})
 _WINDOWS_DRIVE = re.compile(r"^[A-Za-z]:[\\/]")
@@ -36,7 +37,7 @@ def is_markdown_path(path: Path) -> bool:
 def is_within(path: Path, root: Path) -> bool:
     try:
         path.resolve().relative_to(root.resolve())
-    except ValueError:
+    except (OSError, ValueError):
         return False
     return True
 
@@ -75,7 +76,7 @@ def classify_link(href: str, document_path: Path, folder_root: Path) -> LinkTarg
     if _WINDOWS_DRIVE.match(raw):
         local = _local_path(raw, document_path)
     elif scheme == "file":
-        local = Path(unquote(parsed.path))
+        local = Path(url2pathname(parsed.path))
     else:
         local = _local_path(unquote(parsed.path or raw.split("#", 1)[0]), document_path)
 

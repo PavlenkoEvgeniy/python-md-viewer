@@ -94,7 +94,11 @@ class Settings:
             zoom=_as_int(data.get("zoom"), DEFAULT_ZOOM, MIN_ZOOM, MAX_ZOOM),
             language=language,
             window_geometry=geometry,
-            window_maximized=bool(data.get("window_maximized", False)),
+            window_maximized=(
+                data.get("window_maximized")
+                if isinstance(data.get("window_maximized"), bool)
+                else False
+            ),
             sidebar_width=_as_int(data.get("sidebar_width"), DEFAULT_SIDEBAR_WIDTH, 200, 800),
             sidebar_tab=tab,
             recent_documents=_as_string_list(data.get("recent_documents"), RECENTS_LIMIT),

@@ -9,7 +9,7 @@ from md_viewer.domain.document import Document, DocumentError
 
 def test_loads_utf8_document(tmp_path: Path) -> None:
     path = tmp_path / "doc.md"
-    path.write_text("# Привет\n", encoding="utf-8")
+    path.write_text("# Привет\n", encoding="utf-8", newline="\n")
 
     document = Document.load(path)
 
