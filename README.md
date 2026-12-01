@@ -200,9 +200,11 @@ displays the generated HTML; Pygments highlights code; `markdown-it-py` parses M
 
 The project uses [OpenSpec](https://github.com/Fission-AI/OpenSpec) for change planning:
 
-- `openspec/specs/` — current behavior contracts for the five capabilities
+- `openspec/specs/` — current behavior contracts for the six capabilities
 - `openspec/changes/archive/2026-11-30-add-markdown-viewer/` — proposal, design, specs and tasks
   for the initial release
+- `openspec/changes/archive/2026-11-30-fix-menu-and-add-update-check/` — language menu fix and
+  update check
 - `GLOSSARY.md` — project vocabulary (Document, Render, Folder root, Outline, …)
 
 Validate the specs with:
