@@ -57,10 +57,10 @@ Download the latest installer from the
 
 ```bash
 # Debian / Ubuntu
-sudo apt install ./MarkdownViewer-0.1.1-linux-amd64.deb
+sudo apt install ./MarkdownViewer-0.1.2-linux-amd64.deb
 
 # Fedora / RHEL
-sudo rpm -i MarkdownViewer-0.1.1-linux-x86_64.rpm
+sudo rpm -i MarkdownViewer-0.1.2-linux-x86_64.rpm
 ```
 
 The package installs `markdown-viewer`, a desktop entry and an icon. Markdown files are listed in
@@ -68,13 +68,13 @@ the “Open With” menu; the package does **not** take over the default `.md` h
 
 ### Windows
 
-Run `MarkdownViewer-0.1.1-windows-setup.exe`. The installer creates Start menu entries, an
+Run `MarkdownViewer-0.1.2-windows-setup.exe`. The installer creates Start menu entries, an
 optional desktop shortcut, an uninstaller, and an “Open with” registration. It installs per user
 and does not require administrator rights.
 
 ### macOS
 
-Open `MarkdownViewer-0.1.1-macos.dmg`, drag **Markdown Viewer** to **Applications**, and launch it.
+Open `MarkdownViewer-0.1.2-macos.dmg`, drag **Markdown Viewer** to **Applications**, and launch it.
 The disk image is built for Apple Silicon (arm64). The build is not signed; macOS may ask you to
 right-click → **Open** the first time.
 
@@ -174,8 +174,8 @@ Installers are built by CI (`.github/workflows/build.yml`) on every `v*` tag:
 | Windows | `packaging/windows/markdown-viewer.iss` (Inno Setup) builds `setup.exe` |
 | macOS | `packaging/macos/build_dmg.sh` builds `.dmg` and declares document types |
 
-The release job attaches all four installers to the GitHub release. A tag `v0.1.1` releases
-version `0.1.1`; the version comes from `md_viewer.__version__`.
+The release job attaches all four installers to the GitHub release. A tag `v0.1.2` releases
+version `0.1.2`; the version comes from `md_viewer.__version__`.
 
 The screenshot in this README can be regenerated on Linux/X11 with:
 
@@ -215,7 +215,7 @@ npx -y @fission-ai/openspec validate --specs --strict
 
 ## ℹ️ About
 
-- **Version:** 0.1.1
+- **Version:** 0.1.2
 - **License:** MIT
 - **Author:** Pavlenko Evgeniy
 - **Email:** [pavlenkoevgeniy85@gmail.com](mailto:pavlenkoevgeniy85@gmail.com)

@@ -1133,7 +1133,8 @@ class MainWindow(_BASE_TK):
         if not hasattr(self, "recent_menu"):
             return
         self.recent_menu.delete(0, tk.END)
-        paths = self.recents.prune()
+        self.recents.prune()
+        paths = self.recents.paths
         if not paths:
             self.recent_menu.add_command(label=self.t("welcome.empty"), state=tk.DISABLED)
         else:
