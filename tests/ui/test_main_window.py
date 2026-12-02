@@ -87,6 +87,16 @@ def test_open_folder_shows_welcome_and_keeps_recents(window, docs: Path) -> None
     assert win.document is not None
 
 
+def test_recent_menu_lists_opened_documents(window, docs: Path) -> None:
+    win, _ = window
+
+    win.open_document(docs / "index.md")
+    win.update()
+
+    assert win.recent_menu.entrycget(0, "label") == "index.md"
+    assert str(win.recent_menu.entrycget(0, "state")) != "disabled"
+
+
 def test_welcome_page_contains_recent_links(window, docs: Path) -> None:
     win, _ = window
     win.open_document(docs / "index.md")
